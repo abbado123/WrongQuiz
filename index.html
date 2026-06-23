@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="错题集">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#7B1FA2">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><rect width='180' height='180' rx='36' fill='%237B1FA2'/><text x='90' y='115' text-anchor='middle' font-size='80' fill='white'>错题</text></svg>">
+<link rel="manifest" href="manifest.json">
+<title>错题集</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root {
+  --primary: #7B1FA2;
+  --primary-light: #9C27B0;
+  --gold: #D4A843;
+  --bg: #F2F2F7;
+  --card: #FFFFFF;
+  --text: #1C1C1E;
+  --text2: #636366;
+  --text3: #AEAEB2;
+  --sep: #E5E5EA;
+  --green: #34C759;
+  --blue: #007AFF;
+  --orange: #FF9500;
+  --radius: 14px;
+  --safe-b: env(safe-area-inset-bottom, 20px);
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+/* Header */
+.header {
+  background: var(--primary);
+  color: white;
+  padding: 16px 20px;
+  padding-top: max(16px, env(safe-area-inset-top));
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(123,31,162,.3);
+}
+.header h1 { font-size:18px; font-weight:600; letter-spacing:.5px; }
+.header .sub { font-size:12px; opacity:.8; margin-top:2px; }
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 0;
+  background: var(--card);
+  margin: 16px 16px 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.tab {
+  flex:1;
+  text-align: center;
+  padding: 12px 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all .2s;
+  border-bottom: 2px solid transparent;
+}
+.tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  font-weight: 600;
+}
+/* Stats */
+.stats {
+  display: flex;
+  gap: 10px;
+  margin: 12px 16px 0;
+}
+.stat {
+  flex:1;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px 12px;
+  text-align: center;
+}
+.stat .val { font-size: 24px; font-weight: 700; color: var(--primary); }
+.stat .lbl { font-size: 11px; color: var(--text2); margin-top: 4px; }
+.stat.done .val { color: var(--green); }
+/* Page */
+.page { display:none; }
+.page.active { display:block; }
+/* List */
+.list { margin: 12px 16px; display:flex; flex-direction:column; gap:8px; }
+.q-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  cursor: pointer;
+  transition: transform .15s;
+  border-left: 4px solid transparent;
+  position: relative;
+}
+.q-card:active { transform: scale(.98); }
+.q-card.done { border-left-color: var(--green); }
+.q-card.wrong { border-left-color: var(--orange); }
+.q-card .q-num { font-size: 12px; color: var(--text3); font-weight: 500; }
+.q-card .q-type {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: 6px;
+  font-weight: 500;
+}
+.q-card .q-type.single { background: #E8F5E9; color: #2E7D32; }
+.q-card .q-type.multiple { background: #FFF3E0; color: #E65100; }
+.q-card .q-type.truefalse { background: #E3F2FD; color: #1565C0; }
+.q-card .q-text { font-size: 15px; margin-top: 8px; line-height: 1.5; }
+.q-card .q-badge {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20px;
+}
+.q-card.done .q-badge { color: var(--green); }
+.q-card.wrong .q-badge { color: var(--orange); }
+/* Quiz mode */
+.quiz-container { margin: 0 16px; }
+.quiz-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+}
+.progress-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--sep);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 3px;
+  transition: width .3s;
+}
+.progress-text { font-size:13px; color: var(--text2); white-space:nowrap; min-width:55px; text-align:right; }
+.quiz-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 12px;
+}
+.quiz-type {
+  display: inline-block;
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.quiz-type.single { background: #E8F5E9; color: #2E7D32; }
+.quiz-type.multiple { background: #FFF3E0; color: #E65100; }
+.quiz-type.truefalse { background: #E3F2FD; color: #1565C0; }
+.quiz-question {
+  font-size: 17px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+  font-weight: 500;
+}
+.quiz-options { display: flex; flex-direction: column; gap: 10px; }
+.quiz-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 2px solid var(--sep);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all .2s;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.quiz-option:active { transform: scale(.98); }
+.quiz-option.selected { border-color: var(--blue); background: #EBF5FF; }
+.quiz-option.correct { border-color: var(--green); background: #E8F8ED; }
+.quiz-option.wrong { border-color: var(--orange); background: #FFF0E5; }
+.quiz-option .opt-label {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  flex-shrink: 0;
+  color: var(--text2);
+}
+.quiz-option.selected .opt-label { background: var(--blue); color: white; }
+.quiz-option.correct .opt-label { background: var(--green); color: white; }
+.quiz-option.wrong .opt-label { background: var(--orange); color: white; }
+.quiz-nav {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+.btn {
+  flex:1;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  font-family: inherit;
+}
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity:.4; pointer-events:none; }
+.btn-submit { background: var(--primary); color: white; }
+.btn-next { background: var(--blue); color: white; }
+.btn-outline { background: var(--card); color: var(--primary); border: 2px solid var(--primary); }
+.btn-back { background: var(--bg); color: var(--text); }
+/* Result banner */
+.result-banner {
+  padding: 14px 16px;
+  border-radius: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  display: none;
+}
+.result-banner.correct { background: #E8F8ED; color: #1B5E20; display:block; }
+.result-banner.wrong { background: #FFF0E5; color: #BF360C; display:block; }
+.result-banner .explain { font-size: 13px; color: var(--text2); margin-top: 8px; }
+/* Review */
+.review-item {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 8px;
+}
+.review-item .r-status {
+  font-size: 18px;
+  margin-right: 8px;
+}
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset:0;
+  background: rgba(0,0,0,.4);
+  z-index: 200;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--card);
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 20px;
+  padding-bottom: calc(20px + var(--safe-b));
+  animation: slideUp .3s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal h3 { font-size: 18px; margin-bottom: 16px; text-align: center; }
+.modal-close {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  background: var(--sep);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 16px;
+  font-family: inherit;
+}
+/* Start screen */
+.start-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin: 16px;
+  text-align: center;
+}
+.start-card .icon {
+  font-size: 56px;
+  margin-bottom: 12px;
+}
+.start-card h2 { font-size: 22px; margin-bottom: 8px; }
+.start-card p { font-size: 14px; color: var(--text2); line-height: 1.5; margin-bottom: 20px; }
+.start-card .btn { width: 100%; max-width: 280px; }
+/* Filter chips */
+.chips { display:flex; gap:8px; flex-wrap:wrap; margin:12px 16px 0; }
+.chip {
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--card);
+  color: var(--text2);
+  border: 1px solid var(--sep);
+  transition: all .2s;
+}
+.chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+/* Completion */
+.completion {
+  text-align: center;
+  padding: 40px 20px;
+}
+.completion .big-emoji { font-size: 64px; }
+.completion h2 { font-size: 22px; margin: 16px 0 8px; }
+.completion .score { font-size: 48px; font-weight: 700; color: var(--primary); }
+.completion .detail { font-size: 14px; color: var(--text2); margin: 12px 0 20px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>错题集</h1>
+  <div class="sub">错题集 · 55题 · 错题专项</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-page="learn">📚 题库</div>
+  <div class="tab" data-page="quiz">✏️ 答题</div>
+  <div class="tab" data-page="review">📊 回顾</div>
+</div>
+
+<!-- Learn Page -->
+<div class="page active" id="page-learn">
+  <div class="stats">
+    <div class="stat">
+      <div class="val" id="total-count">0</div>
+      <div class="lbl">总题数</div>
+    </div>
+    <div class="stat done">
+      <div class="val" id="done-count">0</div>
+      <div class="lbl">已完成</div>
+    </div>
+    <div class="stat">
+      <div class="val" id="rate-display">0%</div>
+      <div class="lbl">正确率</div>
+    </div>
+  </div>
+  <div style="margin:8px 16px 0;">
+    <input type="search" id="search-input" placeholder="搜索题目..." oninput="renderLearn()"
+      style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--sep);font-size:14px;font-family:inherit;background:var(--card);color:var(--text);-webkit-appearance:none;">
+  </div>
+  <div class="chips" id="filter-chips">
+    <span class="chip active" data-filter="all">全部</span>
+    <span class="chip" data-filter="single">单选题</span>
+    <span class="chip" data-filter="multiple">多选题</span>
+    <span class="chip" data-filter="truefalse">判断题</span>
+    <span class="chip" data-filter="done">已完成</span>
+    <span class="chip" data-filter="undone">未完成</span>
+  </div>
+  <div class="list" id="question-list"></div>
+</div>
+
+<!-- Quiz Page -->
+<div class="page" id="page-quiz">
+  <div class="start-card" id="quiz-start">
+    <div class="icon">🏛️</div>
+    <h2>错题专项练习</h2>
+    <p>从800题题库中筛选的个人错题集，涵盖律师法、执业规范、行业处分、法官检察官交往限制等内容。共55题。</p>
+    <div style="display:flex;gap:12px;flex-direction:column;align-items:center;">
+      <button class="btn btn-submit" onclick="startQuiz('all')" style="max-width:280px;">开始随机练习</button>
+      <button class="btn btn-outline" onclick="startQuiz('wrong')" style="max-width:280px;">仅练习错题</button>
+      <button class="btn btn-outline" onclick="startQuiz('undone')" style="max-width:280px;">仅练习未答题</button>
+    </div>
+  </div>
+  <div class="quiz-container" id="quiz-active" style="display:none;">
+    <div class="quiz-progress">
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-text" id="progress-text">1/78</div>
+    </div>
+    <div class="quiz-card">
+      <span class="quiz-type" id="quiz-type-label"></span>
+      <div class="quiz-question" id="quiz-question"></div>
+      <div class="quiz-options" id="quiz-options"></div>
+      <div class="result-banner" id="result-banner">
+        <div id="result-text"></div>
+        <div class="explain" id="result-explain"></div>
+      </div>
+    </div>
+    <div class="quiz-nav">
+      <button class="btn btn-outline" id="btn-prev" onclick="prevQuestion()" style="max-width:80px;">上一题</button>
+      <button class="btn btn-submit" id="btn-action" onclick="submitAnswer()">提交答案</button>
+      <button class="btn btn-next" id="btn-next" onclick="nextQuestion()" style="display:none;">下一题</button>
+    </div>
+    <div style="text-align:center;margin-top:16px;">
+      <button class="btn btn-back" onclick="endQuiz()" style="max-width:120px;">结束答题</button>
+    </div>
+  </div>
+  <div class="completion" id="quiz-complete" style="display:none;">
+    <div class="big-emoji">🎉</div>
+    <h2>答题完成!</h2>
+    <div class="score" id="completion-score">0%</div>
+    <div class="detail" id="completion-detail"></div>
+    <button class="btn btn-submit" onclick="resetQuiz()" style="max-width:200px;">再来一轮</button>
+    <button class="btn btn-outline" onclick="showPage('learn')" style="max-width:200px;margin-top:8px;">返回题库</button>
+  </div>
+</div>
+
+<!-- Review Page -->
+<div class="page" id="page-review">
+  <div class="stats">
+    <div class="stat done"><div class="val" id="review-correct">0</div><div class="lbl">答对</div></div>
+    <div class="stat"><div class="val" id="review-wrong">0</div><div class="lbl">答错</div></div>
+    <div class="stat"><div class="val" id="review-undone">0</div><div class="lbl">未答</div></div>
+  </div>
+  <div class="list" id="review-list"></div>
+  <div style="text-align:center;padding:16px;">
+    <button class="btn btn-outline" onclick="resetAllProgress()" style="max-width:200px;">重置所有进度</button>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const QUESTIONS = [{"num": 27, "id": "bank_27", "type": "truefalse", "question": "各省（区、市）律师协会指导设区的市或者直辖市的区（县）律师协会对律师事务所制定的律师服务费标准实施动态监测分析。", "options": [{"label": "A", "text": "正确"}, {"label": "B", "text": "错误"}], "answer": "A", "source": "司法部、国家发改委、国家市场监督管理总局联合发文《关于进一步规范律师服务收费的意见》的通知（司发通〔2021〕87号）", "explanation": "《关于进一步规范律师服务收费的意见》的通知（司发通〔2021〕87号）规定：各省（区、市）律师协会指导设区的市或者直辖市的区（县）律师协会对律师事务所制定的律师服务费标准实施动态监测分析。"}, {"num": 62, "id": "bank_62", "type": "single", "question": "律师担任各级人民代表大会代表但非常务委员会组成人员时，能否从事诉讼代理或者辩护业务", "options": [{"label": "A", "text": "可以"}, {"label": "B", "text": "不可以"}], "answer": "A", "source": "《中华人民共和国律师法》", "explanation": "《中华人民共和国律师法》第十一条规定：公务员不得兼任执业律师。律师担任各级人民代表大会常务委员会组成人员的，任职期间不得从事诉讼代理或者辩护业务。"}, {"num": 75, "id": "bank_75", "type": "single", "question": "实行国家统一法律职业资格考试前取得的国家统一司法考试合格证书、律师资格凭证，现在能否申请律师执业", "options": [{"label": "A", "text": "能"}, {"label": "B", "text": "不能"}], "answer": "A", "source": "《中华人民共和国律师法》", "explanation": "《中华人民共和国律师法》第五条规定：实行国家统一法律职业资格考试前取得的国家统一司法考试合格证书、律师资格凭证，与国家统一法律职业资格证书具有同等效力。"}, {"num": 84, "id": "bank_84", "type": "truefalse", "question": "律师服务费由律师事务所统一收取,代委托人支付的费用和异地办案差旅费由律师本人收取", "options": [{"label": "A", "text": "正确"}, {"label": "B", "text": "错误"}], "answer": "B", "source": "国家发改委、司法部《律师服务收费管理办法》（发改价格[2006]611号）", "explanation": "国家发改委、司法部《律师服务收费管理办法》（发改价格[2006]611号）第二十二条规定：律师服务费、代委托人支付的费用和异地办案差旅费由律师事务所统一收取。律师不得私自向委托人收取任何费用。 除前款所列三项费用外，律师事务所及承办律师不得以任何名义向委托人收取其他费用。"}, {"num": 118, "id": "bank_118", "type": "multiple", "question": "律师同时在两个以上律师事务所执业的，由设区的市级或者直辖市的区人民政府司法行政部门", "options": [{"label": "A", "text": "给予警告，可以处五千元以下的罚款"}, {"label": "B", "text": "有违法所得的，没收违法所得"}, {"label": "C", "text": "情节严重的，给予停止执业三个月以下的处罚"}, {"label": "D", "text": "通报批评"}], "answer": "A,B,C", "source": "《中华人民共和国律师法》", "explanation": "《中华人民共和国律师法》　第四十七条规定：律师有下列行为之一的，由设区的市级或者直辖市的区人民政府司法行政部门给予警告，可以处五千元以下的罚款；有违法所得的，没收违法所得；情节严重的，给予停止执业三个月以下的处罚: （一）同时在两个以上律师事务所执业的； （二）以不正当手段承揽业务的； （三）在同一案件中为双方当事人担任代理人，或者代理与本人及其近亲属有利益冲突的法律事务的； （四）从人民法院、人民检察院离任后二年内担任诉讼代理人或者辩护人的； （五）拒绝履行法律援助义务的。"}, {"num": 139, "id": "bank_139", "type": "multiple", "question": "司法行政部门对律师、律师事务所、律师协会的职责是什么", "options": [{"label": "A", "text": "进行监督"}, {"label": "B", "text": "指导"}, {"label": "C", "text": "管理"}, {"label": "D", "text": "服务"}], "answer": "A,B", "source": "《中华人民共和国律师法》", "explanation": "《中华人民共和国律师法》第四条规定：司法行政部门依照本法对律师、律师事务所和律师协会进行监督、指导。"}, {"num": 155, "id": "bank_155", "type": "multiple", "question": "合伙人应承担哪些义务", "options": [{"label": "A", "text": "按照合伙协议的规定出资"}, {"label": "B", "text": "遵守合伙协议、本所章程及规章制度"}, {"label": "C", "text": "对本所的债务依法承担责任"}, {"label": "D", "text": "依法承担法律援助义务"}, {"label": "E", "text": "法律、法规、合伙协议和本所章程规定的其他义务"}], "answer": "A,B,C,D,E", "source": "湖南省律协《湖南省律师事务所规章制度指引》", "explanation": "湖南省律协《湖南省律师事务所规章制度指引》之《湖南省律师事务所章程（指引）》第十一条 规定：合伙人应承担以下义务： （一）按照合伙协议的规定出资; （二）遵守合伙协议、本所章程及规章制度; （三）对本所的债务依法承担责任; （四）依法承担法律援助义务; （五）法律、法规、合伙协议和本所章程规定的其他义务。"}, {"num": 156, "id": "bank_156", "type": "multiple", "question": "合伙人有下列哪些情形之一，为当然退伙", "options": [{"label": "A", "text": "死亡或被宣告死亡的"}, {"label": "B", "text": "被宣告无民事行为能力或限制民事行为能力的"}, {"label": "C", "text": "发生法律、行政法规规定的其他应当退伙情形的"}, {"label": "D", "text": "因违反法律、法规，被司法行政机关吊销律师执业证的"}], "answer": "A,B,C", "source": "湖南省律协《湖南省律师事务所规章制度指引》", "explanation": "湖南省律协《湖南省律师事务所规章制度指引》之《湖南省律师事务所章程（指引）》第十五条规定：合伙人有下列情形之一，为当然退伙： （一）死亡或被宣告死亡的; （二）被宣告无民事行为能力或限制民事行为能力的; （三）发生法律、行政法规规定的其他应当退伙情形的。"}, {"num": 158, "id": "bank_158", "type": "multiple", "question": "律师事务所建立重大案件集体讨论制度。重大案件指案情复杂，涉及标的大，社会影响面广的案件，包括但不限于以下几类案件", "options": [{"label": "A", "text": "刑事辩护案件中作无罪辩护的案件"}, {"label": "B", "text": "刑事案件中对起诉书指控罪名作其他罪名辩护的案件"}, {"label": "C", "text": "刑事、民事、行政、非诉案件中的其他重大案件"}, {"label": "D", "text": "承办律师认为其他确有必要提交集体讨论的案件"}], "answer": "A,B,C,D", "source": "湖南省律协《湖南省律师事务所规章制度指引》", "explanation": "湖南省律协《湖南省律师事务所规章制度指引》之《湖南省律师事务所章程（指引）》第五十二条规定：本所建立重大案件集体讨论制度。重大案件指案情复杂，涉及标的大，社会影响面广的案件，包括但不限于以下几类案件: 1.刑事辩护案件中作无罪辩护的案件; 2.刑事案件中对起诉书指控罪名作其他罪名辩护的案件; 3.刑事、民事、行政、非诉案件中的其他重大案件; 4.承办律师认为其他确有必要提交集体讨论的案件。"}, {"num": 162, "id": "bank_162", "type": "multiple", "question": "律师事务所合伙人对哪些行为应当承担相应的法律责任", "options": [{"label": "A", "text": "严重败坏本所形象和声誉的"}, {"label": "B", "text": "不承担法律援助义务"}, {"label": "C", "text": "不按合伙协议的规定出资"}, {"label": "D", "text": "给律师事务所造成经济损失的"}], "answer": "A,D", "source": "湖南省律协《湖南省律师事务所规章制度指引》", "explanation": "湖南省律协《湖南省律师事务所规章制度指引》之《律师事务所合伙人管理办法》第八条规定：合伙人有下列行为之一的，应当承担相应的法律责任。 （一）严重败坏本所形象和声誉的； （二）给律师事务所造成经济损失的。"}, {"num": 167, "id": "bank_167", "type": "multiple", "question": "有下列哪些情形之一的，律师应当告知委托人并主动提出回避，但委托人同意其代理或者继续承办的除外", "options": [{"label": "A", "text": "接受民事诉讼、仲裁案件一方当事人的委托，而本所的其他律师是该案件中对方当事人的近亲属的"}, {"label": "B", "text": "担任刑事案件犯罪嫌疑人、被告人的辩护人，而本所的其他律师是该案件被害人的近亲属的"}, {"label": "C", "text": "接受正在代理的诉讼案件或者非诉讼业务当事人的对方当事人所委托的其他法律业务的"}, {"label": "D", "text": "本所与委托人存在法律服务关系，在某一诉讼或仲裁案件中该委托人未要求本所律师担任其代理人，而本所律师担任该委托人对方当事人的代理人的"}], "answer": "A,B,C,D", "source": "湖南省律协《湖南省律师事务所规章制度指引》", "explanation": "湖南省律协《湖南省律师事务所规章制度指引》之《律师执业利益冲突审查制度》第八规定：有下列情形之一的，本所律师应当告知委托人并主动提出回避，但委托人同意其代理或者继续承办的除外： （一）接受民事诉讼、仲裁案件一方当事人的委托，而本所的其他律师是该案件中对方当事人的近亲属的； （二）担任刑事案件犯罪嫌疑人、被告人的辩护人，而本所的其他律师是该案件被害人的近亲属的； （三）接受正在代理的诉讼案件或者非诉讼业务当事人的对方当事人所委托的其他法律业务的； （四）本所与委托人存在法律服务关系，在某一诉讼或仲裁案件中该委托人未要求本所律师担任其代理人，而本所律师担任该委托人对方当事人的代理人的； （五）在委托关系终止后一年内，本所又就同一法律事务接受与原委托人有利害关系的对方当事人的委托的； （六）本所接受两名或两名以上的同案犯罪嫌疑人、被告人的委托，分别指派不同的律师担任辩护人的; （七）其他与本条第（一）至第（六）项情况相似，且依据律师执业经验和行业常识能够判断的其他情形。"}, {"num": 177, "id": "bank_177", "type": "multiple", "question": "律师承办下列哪些重大民事、行政案件，应当及时向律师事务所报告", "options": [{"label": "A", "text": "涉及外国人和台湾同胞的案件和重要的涉及香港、澳门居民的案件"}, {"label": "B", "text": "涉及国家、社会重大公共利益的案件"}, {"label": "C", "text": "其他应当报告的重大民事、行政案件"}, {"label": "D", "text": "有重大社会影响的刑事案件"}], "answer": "A,B,C", "source": "湖南省律协《湖南省律师事务所规章制度指引》", "explanation": "湖南省律协《湖南省律师事务所规章制度指引》之《律师和律师事务所重大事项报告制度》第六条规定：律师承办下列重大民事、行政案件，应当及时向律师事务所报告： （一）群体性案件； （二）涉及国家重点工程建设的案件； （三）争议标的超过人民币五千万元的案件； （四）诉讼主体一方为县级以上人民政府的案件； （五）涉及外国人和台湾同胞的案件和重要的涉及香港、澳门居民的案件； （六）涉及国家、社会重大公共利益的案件； （七）其他应当报告的重大民事、行政案件。"}, {"num": 182, "id": "bank_182", "type": "multiple", "question": "合伙人有下列哪些情形之一的，由合伙人会议除该合伙人之外的其他合伙人三分之二表决通过，可以强制其退伙", "options": [{"label": "A", "text": "受到停止执业的行政处罚的"}, {"label": "B", "text": "因执业过错给律师事务所造成重大损失的"}, {"label": "C", "text": "因违反法律、法规，被司法行政机关吊销律师执业证的"}, {"label": "D", "text": "死亡或被宣告死亡的"}], "answer": "A,B,C", "source": "湖南省律协《湖南省律师事务所规章制度指引》", "explanation": "湖南省律协《湖南省律师事务所规章制度指引》之《湖南省律师事务所章程（指引）》第十六条规定：合伙人有下列情形之一的，由合伙人会议除该合伙人之外的其他合伙人三分之二表决通过，可以强制其退伙： （一）受到停止执业的行政处罚的; （二）因执业过错给律师事务所造成重大损失的; （三）因违反法律、法规，被司法行政机关吊销律师执业证的。 合伙人会议作出决议之日，为强制退伙之日。"}, {"num": 234, "id": "bank_234", "type": "single", "question": "人民法院、人民检察院、公安机关、国家安全机关受理律师投诉或者接到司法行政机关、律师协会反映律师维护执业权利情况后，应当立即开展调查，一般应于几日以内作出处理，情况属实的，应当依法立即纠正。", "options": [{"label": "A", "text": "5"}, {"label": "B", "text": "7"}, {"label": "C", "text": "3"}, {"label": "D", "text": "10"}], "answer": "D", "source": "省高院、省检、省公安厅、省国家安全厅、省司法厅、省律协《关于进一步加强部门联动切实规范司法人员与律师接触交往的意见》", "explanation": "省高院、省检、省公安厅、省国家安全厅、省司法厅、省律协《关于进一步加强部门联动切实规范司法人员与律师接触交往的意见》第十二条 人民法院、人民检察院、公安机关、国家安全机关受理律师投诉或者接到司法行政机关、律师协会反映律师维护执业权利情况后，应当立即开展调查，一般应于十日以内作出处理，情况属实的，应当依法立即纠正。人民检察院在受理律师申诉、控告后，应当立即进行审查，一般应于十日以内作出处理，情况属实的，应当通知有关机关立即予以纠正。有关机关根据调查情况作出处理决定后，应当于两个工作日以内将处理决定以书面形式告知司法行政机关和律师协会。 律师因依法执业受到人身伤害的，有关机关接到投诉或者发现后应当立即制止并依法处理，必要时对律师采取保护措施。"}, {"num": 239, "id": "bank_239", "type": "single", "question": "司法人员和律师涉嫌违法犯罪的，依法按照规定移送相关纪检监察机关或者司法机关。有关机关对违法违规行为依法依规处理完毕后，应当于几日内将结果反馈给移送机关。", "options": [{"label": "A", "text": "10"}, {"label": "B", "text": "7"}, {"label": "C", "text": "3"}, {"label": "D", "text": "5"}], "answer": "B", "source": "省高院、省检、省公安厅、省国家安全厅、省司法厅、省律协《关于进一步加强部门联动切实规范司法人员与律师接触交往的意见》", "explanation": "省高院、省检、省公安厅、省国家安全厅、省司法厅、省律协《关于进一步加强部门联动切实规范司法人员与律师接触交往的意见》第十三条 人民法院、人民检察院、公安机关、国家安全机关在办理案件过程中发现司法人员与律师不正当接触交往线索的，应当按照有关规定将相关律师的线索移送相关司法行政机关或者纪检监察机关处理。 司法行政机关、律师协会收到投诉举报涉及律师与司法人员不正当接触交往线索的，应当按照有关规定将涉及司法人员的线索移送相关人民法院、人民检察院、公安机关、国家安全机关或者纪检监察机关处理。 对查实存在违法违规行为的，应当综合考虑行为性质、情节、后果、社会影响以及是否存在主动交代等因素，依规依纪依法对司法人员作出处分，对律师作出行政处罚、行业处分和党纪处分。司法人员和律师涉嫌违法犯罪的，依法按照规定移送相关纪检监察机关或者司法机关。有关机关对违法违规行为依法依规处理完毕后，应当于七日内将结果反馈给移送机关。"}, {"num": 241, "id": "bank_241", "type": "single", "question": "人民法院依法对刑事案件被告人系律师的作出刑事判决、裁定后，应当于多少日内通报相关司法行政机关或律师协会。司法行政机关、律师协会应当根据通报的相关情况，依法依规调查处理。", "options": [{"label": "A", "text": "5"}, {"label": "B", "text": "10"}, {"label": "C", "text": "15"}, {"label": "D", "text": "20"}], "answer": "C", "source": "省高院、省检、省公安厅、省国家安全厅、省司法厅、省律协《关于进一步加强部门联动切实规范司法人员与律师接触交往的意见》", "explanation": "省高院、省检、省公安厅、省国家安全厅、省司法厅、省律协《关于进一步加强部门联动切实规范司法人员与律师接触交往的意见》第十四条 侦查机关依法对涉嫌犯罪的律师采取强制措施后，应当在四十八小时以内通知其所在的律师事务所。人民法院依法对刑事案件被告人系律师的作出刑事判决、裁定后，应当于十五日内通报相关司法行政机关或律师协会。司法行政机关、律师协会应当根据通报的相关情况，依法依规调查处理。"}, {"num": 297, "id": "bank_297", "type": "single", "question": "律师向县级司法行政机关申请维护律师执业权利，办案机关为本县区司法机关的，由县级司法行政机关负责律师工作的部门启动维权快速联动处置机制，多长时间内与同级司法机关进行沟通并移交相关材料。", "options": [{"label": "A", "text": "6小时"}, {"label": "B", "text": "12小时"}, {"label": "C", "text": "24小时"}, {"label": "D", "text": "48小时"}], "answer": "C", "source": "省司法厅《关于县级司法行政机关加强律师日常监督管理工作的意见》", "explanation": "省司法厅《关于县级司法行政机关加强律师日常监督管理工作的意见》中四、进一步强化县级司法行政机关日常监督管理措施 7.维护律师执业权利。县级司法行政机关应当加强协调，推动两高三部《关于依法保障律师执业权利的规定》和我省《实施办法》，以及省高级人民法院、省人民检察院、省公安厅、省司法厅等《关于进一步依法保障律师调查取证权利的若干规定》等落地落实，建立维护律师执业权利的快速联动处置机制，畅通律师反映侵犯律师执业权利的维权渠道，明确负责律师工作的部门为受理部门，并公开联系方式。律师向县级司法行政机关申请维护律师执业权利，办案机关为本县区司法机关的，由县级司法行政机关负责律师工作的部门启动维权快速联动处置机制，24小时内与同级司法机关进行沟通并移交相关材料；属于其他情形的，按照最高人民法院、最高人民检察院、公安部、国家安全部、司法部、全国律协《关于建立健全维护律师执业权利快速联动处置机制的通知》的规定，24小时内将律师申请移交市级司法行政机关、律师协会处置。"}, {"num": 300, "id": "bank_300", "type": "multiple", "question": "以下哪些人员需要遵守《关于建立健全禁止法官、检察官与律师不正当接触交往制度机制的意见》相关规定。", "options": [{"label": "A", "text": "在律师事务所执业的专兼职律师（包括从事非诉讼法律事务的律师）"}, {"label": "B", "text": "不以律师名义执业，但就相关业务领域或者个案提供法律咨询、法律论证"}, {"label": "C", "text": "代表律师事务所开展协调、业务拓展等活动的人员"}, {"label": "D", "text": "律师事务所聘用的从事秘书、财务、行政、人力资源、信息技术、风险管控等工作的人员"}], "answer": "A,B,C,D", "source": "最高院、最高检、司法部《关于建立健全禁止法官、检察官与律师不正当接触交往制度机制的意见》", "explanation": "最高院、最高检、司法部《关于建立健全禁止法官、检察官与律师不正当接触交往制度机制的意见》第二条 本意见适用于各级人民法院、人民检察院依法履行审判、执行、检察职责的人员和司法行政人员。 本意见所称律师，是指在律师事务所执业的专兼职律师（包括从事非诉讼法律事务的律师）和公职律师、公司律师。本意见所称律师事务所“法律顾问”，是指不以律师名义执业，但就相关业务领域或者个案提供法律咨询、法律论证，或者代表律师事务所开展协调、业务拓展等活动的人员。本意见所称律师事务所行政人员，是指律师事务所聘用的从事秘书、财务、行政、人力资源、信息技术、风险管控等工作的人员。"}, {"num": 304, "id": "bank_304", "type": "multiple", "question": "以下法官、检察官与律师的接触交往行为，不当的是哪些。", "options": [{"label": "A", "text": "本人配偶、子女及其配偶在律师事务所担任“隐名合伙人”"}, {"label": "B", "text": "非因工作需要且未经批准，擅自参加律师事务所或者律师举办的讲座、座谈、研讨、培训、论坛、学术交流、开业庆典等活动"}, {"label": "C", "text": "为当事人推荐、介绍律师作为诉讼代理人、辩护人"}, {"label": "D", "text": "因工作需要，为律师或者律师事务所转递涉案材料"}], "answer": "A,B,C", "source": "最高院、最高检、司法部《关于建立健全禁止法官、检察官与律师不正当接触交往制度机制的意见》", "explanation": "最高院、最高检、司法部《关于建立健全禁止法官、检察官与律师不正当接触交往制度机制的意见》第三条严禁法官、检察官与律师有下列接触交往行为： （一）在案件办理过程中，非因办案需要且未经批准在非工作场所、非工作时间与辩护、代理律师接触。 （二）接受律师或者律师事务所请托，过问、干预或者插手其他法官、检察官正在办理的案件，为律师或者律师事务所请托说情、打探案情、通风报信；为案件承办法官、检察官私下会见案件辩护、代理律师牵线搭桥；非因工作需要，为律师或者律师事务所转递涉案材料；向律师泄露案情、办案工作秘密或者其他依法依规不得泄露的情况；违规为律师或律师事务所出具与案件有关的各类专家意见。 （三）为律师介绍案件；为当事人推荐、介绍律师作为诉讼代理人、辩护人；要求、建议或者暗示当事人更换符合代理条件的律师；索取或者收受案件代理费用或者其他利益。 （四）向律师或者其当事人索贿，接受律师或者其当事人行贿；索取或者收受律师借礼尚往来、婚丧嫁娶等赠送的礼金、礼品、消费卡和有价证券、股权、其他金融产品等财物；向律师借款、租借房屋、借用交通工具、通讯工具或者其他物品；接受律师吃请、娱乐等可能影响公正履行职务的安排。 （五）非因工作需要且未经批准，擅自参加律师事务所或者律师举办的讲座、座谈、研讨、培训、论坛、学术交流、开业庆典等活动；以提供法律咨询、法律服务等名义接受律师事务所或者律师输送的相关利益。 （六）与律师以合作、合资、代持等方式，经商办企业或者从事其他营利性活动；本人配偶、子女及其配偶在律师事务所担任“隐名合伙人”；本人配偶、子女及其配偶显名或者隐名与律师“合作”开办企业或者“合作”投资；默许、纵容、包庇配偶、子女及其配偶或者其他特定关系人在律师事务所违规取酬；向律师或律师事务所放贷收取高额利息。 （七）其他可能影响司法公正和司法权威的不正当接触交往行为。"}, {"num": 309, "id": "bank_309", "type": "multiple", "question": "对查实法官、检察官与律师存在不正当接触交往问题，可以视情况对下列哪些人员或组织做出相应的处理。", "options": [{"label": "A", "text": "律师"}, {"label": "B", "text": "律师事务所"}, {"label": "C", "text": "法官"}, {"label": "D", "text": "律师事务所党组织"}], "answer": "A,B,C,D", "source": "最高院、最高检、司法部《关于建立健全禁止法官、检察官与律师不正当接触交往制度机制的意见》", "explanation": "最高院、最高检、司法部《关于建立健全禁止法官、检察官与律师不正当接触交往制度机制的意见》第六条 各级人民法院、人民检察院可以根据需要与司法行政机关组成联合调查组，对法官、检察官与律师不正当接触交往问题共同开展调查。 对查实的不正当接触交往问题，要坚持从严的原则，综合考虑行为性质、情节、后果、社会影响以及是否存在主动交代等因素，依规依纪依法对法官、检察官作出处分，对律师作出行政处罚、行业处分和党纪处分。律师事务所默认、纵容或者放任本所律师及“法律顾问”、行政人员与法官、检察官不正当接触交往的，要同时对律师事务所作出处罚处分，并视情况对律师事务所党组织跟进作出处理。法官、检察官和律师涉嫌违法犯罪的，依法按照规定移送相关纪检监察机关或者司法机关等。"}, {"num": 313, "id": "bank_313", "type": "multiple", "question": "促进裁判尺度统一，防止法官、检察官滥用自由裁量权的有效机制有哪些。", "options": [{"label": "A", "text": "健全类案参考机制"}, {"label": "B", "text": "健全裁判指引机制"}, {"label": "C", "text": "健全交流沟通机制"}, {"label": "D", "text": "健全指导性案例机制"}], "answer": "A,B,D", "source": "最高院、最高检、司法部《关于建立健全禁止法官、检察官与律师不正当接触交往制度机制的意见》", "explanation": "最高院、最高检、司法部《关于建立健全禁止法官、检察官与律师不正当接触交往制度机制的意见》第九条 各级人民法院、人民检察院要完善司法权力内部运行机制，充分发挥审判监督和检察监督职能，健全类案参考、裁判指引、指导性案例等机制，促进裁判尺度统一，防止法官、检察官滥用自由裁量权。强化内外部监督制约，将法官、检察官与律师接触交往，法官、检察官近亲属从事律师职业等问题，纳入司法巡查、巡视巡察和审务督察、检务督察范围。"}, {"num": 319, "id": "bank_319", "type": "multiple", "question": "以下关于离任法官、检察官在律师事务所从事工作相关的限制，正确的是哪些。", "options": [{"label": "A", "text": "被开除公职的人民法院、人民检察院工作人员不得在律师事务所从事任何工作"}, {"label": "B", "text": "辞去公职或者退休的人民法院、人民检察院领导班子成员在离职三年内不得到原任职人民法院、人民检察院管辖地区内的律师事务所从事行政人员"}, {"label": "C", "text": "四级高级法官助理、检察官助理以上及相当职级层次的审判、检察辅助人员在离职五年内不得到原任职人民法院、人民检察院管辖地区内的律师事务所担任“法律顾问”"}, {"label": "D", "text": "其他辞去公职或退休的人民法院、人民检察院工作人员在离职二年内，不得到原任职人民法院、人民检察院管辖地区内的律师事务所从事律师职业"}], "answer": "A,B,D", "source": "最高院、最高检、司法部《关于进一步规范法院、检察院离任人员从事律师职业的意见》", "explanation": "最高院、最高检、司法部《关于进一步规范法院、检察院离任人员从事律师职业的意见》第四条 被人民法院、人民检察院开除人员和从人民法院、人民检察院辞去公职、退休的人员除符合本意见第三条规定外，还应当符合下列规定： （一）被开除公职的人民法院、人民检察院工作人员不得在律师事务所从事任何工作。 （二）辞去公职或者退休的人民法院、人民检察院领导班子成员，四级高级及以上法官、检察官，四级高级法官助理、检察官助理以上及相当职级层次的审判、检察辅助人员在离职三年内，其他辞去公职或退休的人民法院、人民检察院工作人员在离职二年内，不得到原任职人民法院、人民检察院管辖地区内的律师事务所从事律师职业或者担任“法律顾问”、行政人员等，不得以律师身份从事与原任职人民法院、人民检察院相关的有偿法律服务活动"}, {"num": 342, "id": "bank_342", "type": "multiple", "question": "律师事务所应当建立健全哪些制度，做到收费管理严格规范，财务管理合法有效，分配激励机制科学合理，并依照有关规定建立执业风险、事业发展、社会保障等基金。", "options": [{"label": "A", "text": "收费管理"}, {"label": "B", "text": "财务管理"}, {"label": "C", "text": "分配管理"}, {"label": "D", "text": "人才培养"}], "answer": "A,B,C", "source": "省司法厅、省律协《加强和规范律师事务所内部管理的规定》", "explanation": "省司法厅、省律协《加强和规范律师事务所内部管理的规定》第十条 律师事务所应当建立健全收费管理、财务管理和分配管理制度，做到收费管理严格规范，财务管理合法有效，分配激励机制科学合理，并依照有关规定建立执业风险、事业发展、社会保障等基金。"}, {"num": 343, "id": "bank_343", "type": "multiple", "question": "律师事务所应当建立健全哪些制度，及时查处、纠正本所律师在执业活动中的违法违规行为，调处本所律师在执业活动中与委托人之间的纠纷。", "options": [{"label": "A", "text": "投诉处理制度"}, {"label": "B", "text": "违规律师辞退和除名制度"}, {"label": "C", "text": "学习培训制度"}, {"label": "D", "text": "思想政治教育制度"}], "answer": "A,B", "source": "省司法厅、省律协《加强和规范律师事务所内部管理的规定》", "explanation": "省司法厅、省律协《加强和规范律师事务所内部管理的规定》第十一条 律师事务所应当建立健全投诉处理及违规律师辞退和除名制度，及时查处、纠正本所律师在执业活动中的违法违规行为，调处本所律师在执业活动中与委托人之间的纠纷。"}, {"num": 346, "id": "bank_346", "type": "multiple", "question": "律师事务所应当完善哪些机构，合理划分并严格履行管理职责，切实保障律师事务所合法有序运行。", "options": [{"label": "A", "text": "培训"}, {"label": "B", "text": "决策"}, {"label": "C", "text": "执行"}, {"label": "D", "text": "监督"}], "answer": "B,C,D", "source": "省司法厅、省律协《加强和规范律师事务所内部管理的规定》", "explanation": "省司法厅、省律协《加强和规范律师事务所内部管理的规定》第十四条 律师事务所应当完善决策、执行和监督机构，合理划分并严格履行管理职责，切实保障律师事务所合法有序运行。"}, {"num": 359, "id": "bank_359", "type": "multiple", "question": "律师事务所实习人员和聘用律师、律师助理、顾问、行政人员或其他岗位工作人员如有人民法院、人民检察院工作经历的，应当及时将上述人员在人民法院、人民检察院的哪些基本情况报备。", "options": [{"label": "A", "text": "工作时间"}, {"label": "B", "text": "任职情况"}, {"label": "C", "text": "离任情形"}, {"label": "D", "text": "薪资水平"}], "answer": "A,B,C", "source": "省司法厅、省律协《加强和规范律师事务所内部管理的规定》", "explanation": "省司法厅、省律协《加强和规范律师事务所内部管理的规定》第二十二条 律师事务所接收实习人员和聘用律师、律师助理、顾问、行政人员或其他岗位工作人员时，应当审查其过往从业经历。上述人员如有人民法院、人民检察院工作经历的，应当及时将上述人员在人民法院、人民检察院的工作时间、任职情况及离任情形等基本情况向司法行政机关和律师协会报备。"}, {"num": 365, "id": "bank_365", "type": "multiple", "question": "律师事务所对律师执业活动的年度考核应当坚持哪些原则，认真组织召开律师执业年度考核工作会议，听取律师个人总结，开展民主评议，并根据考核评议情况对律师上一年度的执业表现出具考核意见。", "options": [{"label": "A", "text": "依法"}, {"label": "B", "text": "公平"}, {"label": "C", "text": "公正"}, {"label": "D", "text": "公开"}], "answer": "A,C,D", "source": "省司法厅、省律协《加强和规范律师事务所内部管理的规定》", "explanation": "省司法厅、省律协《加强和规范律师事务所内部管理的规定》第二十七条 律师事务所应当按照《律师事务所年度检查考核办法》《律师执业年度考核规则》的要求和标准规范律师执业年度考核，加强对律师执业活动的监督。 律师事务所对律师执业活动的年度考核应当坚持依法、公正、公开原则，认真组织召开律师执业年度考核工作会议，听取律师个人总结，开展民主评议，并根据考核评议情况对律师上一年度的执业表现出具考核意见。"}, {"num": 385, "id": "bank_385", "type": "single", "question": "推行律师执业前_____年进行职业道德和执业行为规范测评制度。", "options": [{"label": "A", "text": "1年"}, {"label": "B", "text": "2年"}, {"label": "C", "text": "3年"}, {"label": "D", "text": "4年"}], "answer": "C", "source": "省律师行业党委《关于加强和改进新时代律师队伍思想政治工作的意见》（湘律党通〔2021〕20 号）", "explanation": ""}, {"num": 407, "id": "bank_407", "type": "multiple", "question": "建设一支_____的高素质律师队伍，是关系律师事业长远健康发展的基础性问题。", "options": [{"label": "A", "text": "政治坚定"}, {"label": "B", "text": "口碑良好"}, {"label": "C", "text": "业务精湛"}, {"label": "D", "text": "维护正义"}, {"label": "E", "text": "恪守诚信"}], "answer": "A,C,D,E", "source": "省律师行业党委《关于加强和改进新时代律师队伍思想政治工作的意见》（湘律党通〔2021〕20 号）", "explanation": ""}, {"num": 408, "id": "bank_408", "type": "multiple", "question": "广大律师要进一步提高职业操守，加强以_____正义、诚信、敬业为主要内容的职业道德修养。", "options": [{"label": "A", "text": "忠诚"}, {"label": "B", "text": "担当"}, {"label": "C", "text": "为民"}, {"label": "D", "text": "法治"}], "answer": "A,C,D", "source": "省律师行业党委《关于加强和改进新时代律师队伍思想政治工作的意见》（湘律党通〔2021〕20 号）", "explanation": ""}, {"num": 409, "id": "bank_409", "type": "multiple", "question": "“四个自信”的内容是_____。", "options": [{"label": "A", "text": "制度自信"}, {"label": "B", "text": "发展自信"}, {"label": "C", "text": "道路自信"}, {"label": "D", "text": "理论自信"}, {"label": "E", "text": "文化自信"}], "answer": "A,C,D,E", "source": "《习近平总书记在庆祝中国共产党成立100周年大会上的讲话》", "explanation": ""}, {"num": 456, "id": "bank_456", "type": "single", "question": "1938年，毛泽东发表_____，科学预见了抗日战争将经过战略防御、战略相持、战略反攻三个阶段。", "options": [{"label": "A", "text": "论持久战"}, {"label": "B", "text": "论联合政府"}, {"label": "C", "text": "论解放区战场"}, {"label": "D", "text": "论游击战略"}], "answer": "A", "source": "《中国共产党简史》", "explanation": ""}, {"num": 472, "id": "bank_472", "type": "multiple", "question": "新发展阶段的发展，必须完整、准确、全面贯彻创新、协调_____的新发展理念，实现高质量发展。", "options": [{"label": "A", "text": "绿色"}, {"label": "B", "text": "开放"}, {"label": "C", "text": "合法"}, {"label": "D", "text": "共享"}], "answer": "A,B,D", "source": "《中国共产党简史》", "explanation": ""}, {"num": 480, "id": "bank_480", "type": "truefalse", "question": "看守所应当设立会见预约平台，采取网上预约、电话预约等方式为辩护律师会见提供便利，且可以以未预约会见为由拒绝安排辩护律师会见。", "options": [{"label": "A", "text": "正确"}, {"label": "B", "text": "错误"}], "answer": "B", "source": "湖南省高级人民法院、省人民检察院、省公安厅、省国家安全厅、省司法厅《关于进一步依法保障律师会见权利的规定》（湘司发〔2019〕7号）", "explanation": "湖南省高级人民法院、省人民检察院、省公安厅、省国家安全厅、省司法厅《关于进一步依法保障律师会见权利的规定》（湘司发〔2019〕7号）第六条：“看守所应当设立会见预约平台，采取网上预约、电话预约等方式为辩护律师会见提供便利，但不得以未预约会见为由拒绝安排辩护律师会见。因特殊情况，律师需要在节假日或者法定对外办公工作时间段以外会见在押犯罪嫌疑人、被告人的，应当由律师事务所书面提出申请，并经看守所长批准。律师会见在押的犯罪嫌疑人、被告人应当遵守办案机关和看守所工作时间和作息时间的规定。”"}, {"num": 492, "id": "bank_492", "type": "single", "question": "办案机关许可辩护律师向被害人或者其近亲属、被害人提供的证人收集与案件有关的材料的，辩护律师应当在收集调取证据材料完毕之日起_____向作出许可的办案机关通报。", "options": [{"label": "A", "text": "三个工作日内"}, {"label": "B", "text": "五个工作日内"}, {"label": "C", "text": "七个工作日内"}, {"label": "D", "text": "十个工作日内"}], "answer": "A", "source": "湖南省高级人民法院、省人民检察院等16个部门《关于进一步依法保障律师调查取证权利的若干规定》（湘司发〔2021〕7号）", "explanation": "湖南省高级人民法院、省人民检察院等16个部门《关于进一步依法保障律师调查取证权利的若干规定》（湘司发〔2021〕7号）第八条：辩护律师申请向被害人或者其近亲属、被害人提供的证人收集与案件有关的材料的，人民检察院、人民法院应当在七日内作出是否许可的决定，并通知辩护律师。辩护律师书面提出有关申请时，办案机关不许可的，应当书面说明理由；辩护律师口头提出申请的，办案机关可以口头答复。办案机关许可的，辩护律师应当在收集调取证据材料完毕之日起三个工作日内向作出许可的办案机关通报。"}, {"num": 530, "id": "bank_530", "type": "single", "question": "2017年，全国律协对《律师执业行为规范（试行）》进行了修正，增加了“两拥护，三不得”两项内容，以下不属于“三不得”的是_____。", "options": [{"label": "A", "text": "不得利用律师身份和以律师事务所名义炒作个案，攻击社会主义制度，从事危害国家安全活动"}, {"label": "B", "text": "不得利用律师身份煽动、教唆、组织有关利益群体，干扰、破坏正常社会秩序"}, {"label": "C", "text": "不得利用律师身份教唆、指使当事人串供、伪造证据，干扰正常司法活动"}, {"label": "D", "text": "不得私下接受委托并向委托人私下收取费用"}], "answer": "D", "source": "中华全国律师协会《律师执业行为规范（试行）》（含修正案）（律发通﹝2018﹞58号）", "explanation": "中华全国律师协会《律师执业行为规范（试行）》（含修正案）（律发通﹝2018﹞58号）第六条第二款：律师不得利用律师身份和以律师事务所名义炒作个案，攻击社会主义制度，从事危害国家安全活动，不得利用律师身份煽动、教唆、组织有关利益群体，干扰、破坏正常社会秩序，不得利用律师身份教唆、指使当事人串供、伪造证据，干扰正常司法活动。"}, {"num": 554, "id": "bank_554", "type": "single", "question": "下列情形不属于《律师法》规定的律师“违反规定会见法官、检察官、仲裁员以及其他有关工作人员，或者以其他不正当方式影响依法办理案件的”违法行为的是_____。", "options": [{"label": "A", "text": "在承办代理、辩护业务期间，以影响案件办理结果为目的，在非工作时间、非工作场所会见法官、检察官、仲裁员或者其他有关工作人员"}, {"label": "B", "text": "利用与法官、检察官、仲裁员或者其他有关工作人员的特殊关系，影响依法办理案件"}, {"label": "C", "text": "以对案件进行歪曲、不实、有误导性的宣传或者诋毁有关办案机关和工作人员以及对方当事人声誉等方式，影响依法办理案件"}, {"label": "D", "text": "煽动、教唆他人扰乱法庭、仲裁庭秩序"}], "answer": "D", "source": "司法部《律师和律师事务所违法行为处罚办法》", "explanation": "司法部《律师和律师事务所违法行为处罚办法》第十四条：有下列情形之一的，属于《律师法》第四十九条第一项规定的律师“违反规定会见法官、检察官、仲裁员以及其他有关工作人员，或者以其他不正当方式影响依法办理案件的”违法行为： (一)在承办代理、辩护业务期间，以影响案件办理结果为目的，在非工作时间、非工作场所会见法官、检察官、仲裁员或者其他有关工作人员的； (二)利用与法官、检察官、仲裁员或者其他有关工作人员的特殊关系，影响依法办理案件的； (三)以对案件进行歪曲、不实、有误导性的宣传或者诋毁有关办案机关和工作人员以及对方当事人声誉等方式，影响依法办理案件的。"}, {"num": 555, "id": "bank_555", "type": "single", "question": "下列情形不属于《律师法》规定的律师“向司法行政部门提供虚假材料或者有其他弄虚作假行为的”违法行为的是_____。", "options": [{"label": "A", "text": "在司法行政机关实施检查、监督工作中，向其隐瞒真实情况，拒不提供或者提供不实、虚假材料，或者隐匿、毁灭、伪造证据材料"}, {"label": "B", "text": "故意向司法机关、仲裁机构提交虚假证据，或者指使、威胁、利诱他人提供虚假证据"}, {"label": "C", "text": "在参加律师执业年度考核、执业评价、评先创优活动中，提供不实、虚假、伪造的材料或者有其他弄虚作假行为"}, {"label": "D", "text": "在申请变更执业机构、办理执业终止、注销等手续时，提供不实、虚假、伪造的材料"}], "answer": "B", "source": "司法部《律师和律师事务所违法行为处罚办法》", "explanation": "司法部《律师和律师事务所违法行为处罚办法》第十六条：有下列情形之一的，属于《律师法》第四十九条第三项规定的律师“向司法行政部门提供虚假材料或者有其他弄虚作假行为的”违法行为： (一)在司法行政机关实施检查、监督工作中，向其隐瞒真实情况，拒不提供或者提供不实、虚假材料，或者隐匿、毁灭、伪造证据材料的； (二)在参加律师执业年度考核、执业评价、评先创优活动中，提供不实、虚假、伪造的材料或者有其他弄虚作假行为的； (三)在申请变更执业机构、办理执业终止、注销等手续时，提供不实、虚假、伪造的材料的。"}, {"num": 556, "id": "bank_556", "type": "single", "question": "下列情形不属于《律师法》规定的律师“故意提供虚假证据或者威胁、利诱他人提供虚假证据，妨碍对方当事人合法取得证据的”违法行为的是_____。", "options": [{"label": "A", "text": "故意向司法机关、行政机关或者仲裁机构提交虚假证据，或者指使、威胁、利诱他人提供虚假证据"}, {"label": "B", "text": "指示或者帮助委托人或者他人伪造、隐匿、毁灭证据，指使或者帮助犯罪嫌疑人、被告人串供，威胁、利诱证人不作证或者作伪证"}, {"label": "C", "text": "向对方当事人或者第三人提供不利于委托人的信息或者证据材料"}, {"label": "D", "text": "妨碍对方当事人及其代理人、辩护人合法取证的，或者阻止他人向案件承办机关或者对方当事人提供证据"}], "answer": "C", "source": "司法部《律师和律师事务所违法行为处罚办法》", "explanation": "司法部《律师和律师事务所违法行为处罚办法》第十七条：有下列情形之一的，属于《律师法》第四十九条第四项规定的律师“故意提供虚假证据或者威胁、利诱他人提供虚假证据，妨碍对方当事人合法取得证据的”违法行为： (一)故意向司法机关、行政机关或者仲裁机构提交虚假证据，或者指使、威胁、利诱他人提供虚假证据的； (二)指示或者帮助委托人或者他人伪造、隐匿、毁灭证据，指使或者帮助犯罪嫌疑人、被告人串供，威胁、利诱证人不作证或者作伪证的； (三)妨碍对方当事人及其代理人、辩护人合法取证的，或者阻止他人向案件承办机关或者对方当事人提供证据的。"}, {"num": 558, "id": "bank_558", "type": "single", "question": "下列情形不属于《律师法》规定的律师“发表危害国家安全、恶意诽谤他人、严重扰乱法庭秩序的言论的”违法行为的是_____。", "options": [{"label": "A", "text": "在承办代理、辩护业务期间，发表、散布危害国家安全，恶意诽谤法官、检察官、仲裁员及对方当事人、第三人，严重扰乱法庭秩序的言论的"}, {"label": "B", "text": "在执业期间，发表、制作、传播危害国家安全的言论、信息、音像制品"}, {"label": "C", "text": "在执业期间，支持、参与、实施以危害国家安全为目的活动的"}, {"label": "D", "text": "接受当事人的委托后，向有关部门合理合法的反映当事人的诉求"}], "answer": "D", "source": "司法部《律师和律师事务所违法行为处罚办法》", "explanation": "司法部《律师和律师事务所违法行为处罚办法》第二十一条：有下列情形之一的，属于《律师法》第四十九条第八项规定的律师“发表危害国家安全、恶意诽谤他人、严重扰乱法庭秩序的言论的”违法行为： (一)在承办代理、辩护业务期间，发表、散布危害国家安全，恶意诽谤法官、检察官、仲裁员及对方当事人、第三人，严重扰乱法庭秩序的言论的； (二)在执业期间，发表、制作、传播危害国家安全的言论、信息、音像制品或者支持、参与、实施以危害国家安全为目的活动的。"}, {"num": 594, "id": "bank_594", "type": "multiple", "question": "律师同时凭哪些证件及文书，可以依法向有关单位调查核实与所承办法律事务有关的情况，并可查询有关证据、信息材料，但法律法规另有规定的除外____。", "options": [{"label": "A", "text": "律师执业证"}, {"label": "B", "text": "律师事务所证明"}, {"label": "C", "text": "承诺书"}, {"label": "D", "text": "授权委托书或法律援助公函"}], "answer": "A,B,C,D", "source": "湖南省高级人民法院、省人民检察院等16个部门《关于进一步依法保障律师调查取证权利的若干规定》（湘司发〔2021〕7号）", "explanation": "湖南省高级人民法院、省人民检察院等16个部门《关于进一步依法保障律师调查取证权利的若干规定》（湘司发〔2021〕7号）第四条第一款：律师同时凭下列证件及文书，可以依法向有关单位调查核实与所承办法律事务有关的情况，并可查询有关证据、信息材料，但法律法规另有规定的除外。 （一）律师执业证； （二）律师事务所证明； （三）承诺书； （四）授权委托书或法律援助公函。"}, {"num": 603, "id": "bank_603", "type": "multiple", "question": "根据中华全国律师协会《律师协会会员违规行为处分规则（试行）》的相关规定，律师协会对律师的违规行为实施行业纪律处分的种类有____。", "options": [{"label": "A", "text": "训诫"}, {"label": "B", "text": "罚款"}, {"label": "C", "text": "中止会员权利一个月以上一年以下"}, {"label": "D", "text": "取消会员资格"}], "answer": "A,C,D", "source": "中华全国律师协会《律师协会会员违规行为处分规则（试行）》（律发通〔2017〕14号）", "explanation": "中华全国律师协会《律师协会会员违规行为处分规则（试行）》（律发通〔2017〕14号）第十五条第一款：律师协会对会员的违规行为实施纪律处分的种类有： （一）训诫； （二）警告； （三）通报批评； （四）公开谴责； （五）中止会员权利一个月以上一年以下； （六）取消会员资格。"}, {"num": 605, "id": "bank_605", "type": "multiple", "question": "根据中华全国律师协会《律师协会会员违规行为处分规则（试行）》的相关规定，律师协会对律师的违规行为实施行业纪律处分的种类有____。", "options": [{"label": "A", "text": "训诫"}, {"label": "B", "text": "警告"}, {"label": "C", "text": "停止执业"}, {"label": "D", "text": "公开谴责"}], "answer": "A,B,D", "source": "中华全国律师协会《律师协会会员违规行为处分规则（试行）》（律发通〔2017〕14号）", "explanation": "中华全国律师协会《律师协会会员违规行为处分规则（试行）》（律发通〔2017〕14号）第十五条第一款：律师协会对会员的违规行为实施纪律处分的种类有： （一）训诫； （二）警告； （三）通报批评； （四）公开谴责； （五）中止会员权利一个月以上一年以下； （六）取消会员资格。"}, {"num": 609, "id": "bank_609", "type": "multiple", "question": "A律师在执业过程中，违反下列哪些利益冲突规定的，需要给予相应的行业处分____。", "options": [{"label": "A", "text": "A律师在同一案件中为双方当事人担任代理人"}, {"label": "B", "text": "A律师办理非诉讼业务，其近亲属是对方当事人的法定代表人或者代理人"}, {"label": "C", "text": "A律师接受民事诉讼一方当事人的委托，而同所的其他律师是该案件中对方当事人的近亲属，但A律师征得各方委托人的同意而从事代理工作"}, {"label": "D", "text": "A律师担任B公司的法律顾问期间，为B公司的对方当事人代理、辩护"}], "answer": "A,B,D", "source": "中华全国律师协会《律师协会会员违规行为处分规则（试行）》（律发通〔2017〕14号）", "explanation": "中华全国律师协会《律师协会会员违规行为处分规则（试行）》（律发通〔2017〕14号）第二十条：具有以下利益冲突行为之一的，给予训诫、警告或者通报批评的纪律处分；情节严重的，给予公开谴责、中止会员权利三个月以下的纪律处分： （一）律师在同一案件中为双方当事人担任代理人，或代理与本人或者其近亲属有利益冲突的法律事务的； （二）律师办理诉讼或者非诉讼业务，其近亲属是对方当事人的法定代表人或者代理人的； （八）担任法律顾问期间，为顾问单位的对方当事人或者有利益冲突的当事人代理、辩护的； 第二十一条：未征得各方委托人的同意而从事以下代理行为之一的，给予训诫、警告或者通报批评的纪律处分：（一）接受民事诉讼、仲裁案件一方当事人的委托，而同所的其他律师是该案件中对方当事人的近亲属的。"}, {"num": 616, "id": "bank_616", "type": "multiple", "question": "以下哪些属于律师在执业过程中泄露秘密或者隐私的违规行为，应依规给予相应的行业处分____。", "options": [{"label": "A", "text": "泄漏当事人的商业秘密或者个人隐私"}, {"label": "B", "text": "违反规定披露、散布不公开审理案件的信息、材料，或者本人、其他律师在办案过程中获悉的有关案件重要信息、证据材料"}, {"label": "C", "text": "泄漏国家秘密"}, {"label": "D", "text": "接受对方当事人的财物及其他利益，与对方当事人、第三人恶意串通，向对方当事人、第三人提供不利于委托人的信息、证据材料，侵害委托人的权益"}], "answer": "A,B,C", "source": "中华全国律师协会《律师协会会员违规行为处分规则（试行）》（律发通〔2017〕14号）", "explanation": "中华全国律师协会《律师协会会员违规行为处分规则（试行）》（律发通〔2017〕14号）第二十四条：泄漏当事人的商业秘密或者个人隐私的，给予警告、通报批评或者公开谴责的纪律处分；情节严重的，给予中止会员权利三个月以上六个月以下的纪律处分。 第二十五条：违反规定披露、散布不公开审理案件的信息、材料，或者本人、其他律师在办案过程中获悉的有关案件重要信息、证据材料的，给予通报批评、公开谴责或者中止会员权利六个月以上一年以下的纪律处分；情节严重的，给予取消会员资格的纪律处分。 第二十六条：泄漏国家秘密的，给予公开谴责、中止会员权利六个月以上一年以下的纪律处分；情节严重的，给予取消会员资格的纪律处分。"}, {"num": 621, "id": "bank_621", "type": "multiple", "question": "下列哪些选项属于不正当竞争的行为，依规应给予通报批评、公开谴责或者中止会员权利一个月以上一年以下的行业纪律处分；情节严重的，给予取消会员资格的行业纪律处分____。", "options": [{"label": "A", "text": "捏造、散布虚假事实，损害、诋毁其他律师、律师事务所声誉"}, {"label": "B", "text": "违反规定披露、散布不公开审理案件的信息、材料，或者本人、其他律师在办案过程中获悉的有关案件重要信息、证据材料"}, {"label": "C", "text": "哄骗、唆使当事人提起诉讼，制造、扩大矛盾，影响社会稳定"}, {"label": "D", "text": "利用与司法机关、行政机关或其他具有社会管理职能组织的关系，进行不正当竞争"}], "answer": "A,C,D", "source": "中华全国律师协会《律师协会会员违规行为处分规则（试行）》（律发通〔2017〕14号）", "explanation": "中华全国律师协会《律师协会会员违规行为处分规则（试行）》（律发通〔2017〕14号）第三十条：具有下列不正当竞争行为之一的，给予通报批评、公开谴责或者中止会员权利一个月以上一年以下的纪律处分；情节严重的，给予取消会员资格的纪律处分： （一）捏造、散布虚假事实，损害、诋毁其他律师、律师事务所声誉的； （二）哄骗、唆使当事人提起诉讼，制造、扩大矛盾，影响社会稳定的； （三）利用与司法机关、行政机关或其他具有社会管理职能组织的关系，进行不正当竞争的。B项属于泄露秘密或者隐私的违规行为。"}, {"num": 632, "id": "bank_632", "type": "multiple", "question": "《律师执业行为规范（试行）》第三节明确规定，律师和律师事务所禁止非法牟取委托人权益，下列哪些行为违反了该规定____。", "options": [{"label": "A", "text": "律师和律师事务所与委托人约定将争议标的物出售给自己"}, {"label": "B", "text": "委托他人为自己收购、租赁委托人与他人发生争议的标的物"}, {"label": "C", "text": "委托他人为自己的近亲属收购、租赁委托人与他人发生争议的标的物"}, {"label": "D", "text": "接受委托人财物或其他利益"}], "answer": "A,B,C", "source": "中华全国律师协会《律师执业行为规范（试行）》（含修正案）（律发通﹝2018﹞58号）", "explanation": "中华全国律师协会《律师执业行为规范（试行）》（含修正案）（律发通﹝2018﹞58号）第四十六条：律师和律师事务所不得利用提供法律服务的便利，牟取当事人争议的权益。 第四十七条：律师和律师事务所不得违法与委托人就争议的权益产生经济上的联系，不得与委托人约定将争议标的物出售给自己；不得委托他人为自己或为自己的近亲属收购、租赁委托人与他人发生争议的标的物。 第四十八条：律师事务所可以依法与当事人或委托人签订以回收款项或标的物为前提按照一定比例收取货币或实物作为律师费用的协议。D项属于违规收费"}, {"num": 675, "id": "bank_675", "type": "multiple", "question": "律师接受委托后，除下列哪些情形之外，拒绝辩护或者代理，不按时出庭参加诉讼或者仲裁的，属于《律师法》规定的违法行为____。", "options": [{"label": "A", "text": "委托事项违法，或者委托人利用律师提供的法律服务从事违法活动"}, {"label": "B", "text": "委托人故意隐瞒与案件有关的重要事实或者提供虚假、伪造的证据材料"}, {"label": "C", "text": "委托人不履行委托合同约定义务"}, {"label": "D", "text": "律师因患严重疾病或者受到停止执业以上行政处罚"}], "answer": "A,B,C,D", "source": "司法部《律师和律师事务所违法行为处罚办法》", "explanation": "司法部《律师和律师事务所违法行为处罚办法》第十一条：律师接受委托后，除有下列情形之外，拒绝辩护或者代理，不按时出庭参加诉讼或者仲裁的，属于《律师法》第四十八条第二项规定的违法行为： (一)委托事项违法，或者委托人利用律师提供的法律服务从事违法活动的； (二)委托人故意隐瞒与案件有关的重要事实或者提供虚假、伪造的证据材料的； (三)委托人不履行委托合同约定义务的； (四)律师因患严重疾病或者受到停止执业以上行政处罚的； (五)其他依法可以拒绝辩护、代理的。"}, {"num": 676, "id": "bank_676", "type": "multiple", "question": "下列情形属于《律师法》规定的律师“利用提供法律服务的便利牟取当事人争议的权益的”违法行为的是____。", "options": [{"label": "A", "text": "通过律师事务所依法与当事人或委托人签订以回收款项或标的物为前提按照一定比例收取货币或实物作为律师费用的协议"}, {"label": "B", "text": "向委托人收取委托代理合同约定之外的费用"}, {"label": "C", "text": "采用诱导、欺骗、胁迫、敲诈等手段获取当事人与他人争议的财物、权益"}, {"label": "D", "text": "指使、诱导当事人将争议的财物、权益转让、出售、租赁给他人，并从中获取利益"}], "answer": "C,D", "source": "司法部《律师和律师事务所违法行为处罚办法》", "explanation": "司法部《律师和律师事务所违法行为处罚办法》第十二条：有下列情形之一的，属于《律师法》第四十八条第三项规定的律师“利用提供法律服务的便利牟取当事人争议的权益的”违法行为： (一)采用诱导、欺骗、胁迫、敲诈等手段获取当事人与他人争议的财物、权益的； (二)指使、诱导当事人将争议的财物、权益转让、出售、租赁给他人，并从中获取利益的。"}, {"num": 680, "id": "bank_680", "type": "multiple", "question": "下列属于对律师违法行为进行行政处罚的种类的是____。", "options": [{"label": "A", "text": "警告"}, {"label": "B", "text": "罚款"}, {"label": "C", "text": "没收违法所得"}, {"label": "D", "text": "停止执业"}, {"label": "E", "text": "吊销执业证书"}], "answer": "A,B,C,D,E", "source": "司法部《律师和律师事务所违法行为处罚办法》", "explanation": "司法部《律师和律师事务所违法行为处罚办法》第三十一条第一款：司法行政机关对律师的违法行为给予警告、罚款、没收违法所得、停止执业处罚的，由律师执业机构所在地的设区的市级或者直辖市区(县)司法行政机关实施；给予吊销执业证书处罚的，由许可该律师执业的省、自治区、直辖市司法行政机关实施。"}, {"num": 713, "id": "bank_713", "type": "single", "question": "律师事务所应当建立投诉查处制度，及时查处、纠正本所律师执业活动中的违法违规行为，认为需要对被投诉律师给予行政处罚或行业惩戒的，应当及时向____报告。", "options": [{"label": "A", "text": "所在地县级司法机关"}, {"label": "B", "text": "所在地县级司法行政机关或律师协会"}, {"label": "C", "text": "所在地设区的市级司法行政机关或律师协会"}, {"label": "D", "text": "所在地省级司法行政机关或律师协会"}], "answer": "B", "source": "《律师事务所管理办法》", "explanation": "根据《律师事务所管理办法》第五十七条第一款之规定，律师事务所应当建立投诉查处制度，及时查处、纠正本所律师在执业活动中的违法违规行为，调处在执业中与委托人之间的纠纷；认为需要对被投诉律师给予行政处罚或者行业惩戒的，应当及时向所在地县级司法行政机关或者律师协会报告。"}, {"num": 756, "id": "bank_756", "type": "multiple", "question": "律师事务所的设立许可，由____受理设立申请并进行初审，报____进行审核，作出是否准予设立的决定。", "options": [{"label": "A", "text": "县级司法行政机关或不设区的市级司法行政机关"}, {"label": "B", "text": "设区的市级或直辖市的区（县）司法行政机关"}, {"label": "C", "text": "省或自治区、直辖市司法行政机关"}, {"label": "D", "text": "国务院"}], "answer": "B,C", "source": "《律师事务所管理办法》", "explanation": "根据《律师事务所管理办法》第十八条之规定，律师事务所的设立许可，由设区的市级或者直辖市的区（县）司法行政机关受理设立申请并进行初审，报省、自治区、直辖市司法行政机关进行审核，作出是否准予设立的决定。"}, {"num": 767, "id": "bank_767", "type": "multiple", "question": "律师事务所的合伙协议应当由____并签名，自____作出准予设立律师事务所决定之日起生效。", "options": [{"label": "A", "text": "过半数以上合伙人协商一致"}, {"label": "B", "text": "全体合伙人协商一致"}, {"label": "C", "text": "设区市的司法行政机关"}, {"label": "D", "text": "省、自治区、直辖市司法行政机关"}], "answer": "B,D", "source": "《律师事务所管理办法》", "explanation": "根据《律师事务所管理办法》第十七条第三款之规定，合伙协议由全体合伙人协商一致并签名，自省、自治区、直辖市司法行政机关作出准予设立律师事务所决定之日起生效。"}, {"num": 774, "id": "bank_774", "type": "multiple", "question": "律师有下列情形之一的，由其执业地的原审核颁证机关收回、注销其执业证书____。", "options": [{"label": "A", "text": "受到吊销律师执业证书处罚的"}, {"label": "B", "text": "原准予执业的决定被依法撤销的"}, {"label": "C", "text": "因与所在地律师事务所解除聘用合同或者所在的律师事务所被注销，在六个月内未被其他律师事务所聘用的"}, {"label": "D", "text": "所在地律师事务所受到停止执业以上行政处罚的"}], "answer": "A,B,C", "source": "《律师执业管理办法》", "explanation": "根据《律师执业管理办法》第二十三条之规定，律师有下列情形之一的，由其执业地的原审核颁证机关收回、注销其律师执业证书： （一）受到吊销律师执业证书处罚的； （二）原准予执业的决定被依法撤销的； （三）因本人不再从事律师职业申请注销的； （四）因与所在律师事务所解除聘用合同或者所在的律师事务所被注销，在六个月内未被其他律师事务所聘用的； （五）因其他原因终止律师执业的。"}, {"num": 796, "id": "bank_796", "type": "single", "question": "律师因违法违规执业应当吊销律师执业证书的，由____作出行政处罚决定。", "options": [{"label": "A", "text": "设区的市级司法行政机关"}, {"label": "B", "text": "省、自治区、直辖市司法行政机关"}], "answer": "B", "source": "《律师执业管理办法》", "explanation": "根据《律师执业管理办法》第五十二条第（四）项之规定，省、自治区、直辖市司法行政机关履行下列监督管理职责：……（四）依法对律师的严重违法行为实施吊销律师执业证书的处罚，监督、指导下一级司法行政机关的行政处罚工作，办理有关行政复议和申诉案件；……。"}];
+
+// ===== STATE =====
+let progress = JSON.parse(localStorage.getItem('phq_progress') || '{}');
+let currentFilter = 'all';
+let quizMode = null; // 'all' | 'wrong' | 'undone'
+let quizQuestions = [];
+let quizIndex = 0;
+let quizSubmitted = false;
+let quizSelected = new Set();
+let quizScore = 0;
+let quizLabelMap = {};    // display label → original label
+let quizRevLabelMap = {}; // original label → display label
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function saveProgress() {
+  localStorage.setItem('phq_progress', JSON.stringify(progress));
+}
+
+function getStatus(qid) {
+  return progress[qid] || null; // 'correct' | 'wrong' | null
+}
+
+function setStatus(qid, status) {
+  progress[qid] = status;
+  saveProgress();
+}
+
+// ===== NAVIGATION =====
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.tab[data-page="${name}"]`).classList.add('active');
+  if (name === 'learn') renderLearn();
+  if (name === 'review') renderReview();
+  if (name === 'quiz') resetQuiz();
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => showPage(tab.dataset.page));
+});
+
+// ===== FILTER CHIPS =====
+document.getElementById('filter-chips').addEventListener('click', e => {
+  if (!e.target.classList.contains('chip')) return;
+  document.querySelectorAll('#filter-chips .chip').forEach(c => c.classList.remove('active'));
+  e.target.classList.add('active');
+  currentFilter = e.target.dataset.filter;
+  renderLearn();
+});
+
+// ===== LEARN PAGE =====
+function renderLearn() {
+  let filtered = QUESTIONS.slice();
+  const search = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+  if (search) {
+    filtered = filtered.filter(q =>
+      q.question.toLowerCase().includes(search) ||
+      q.options.some(o => (o.text || '').toLowerCase().includes(search)) ||
+      (q.source || '').toLowerCase().includes(search)
+    );
+  }
+  if (currentFilter === 'single') filtered = filtered.filter(q => q.type === 'single');
+  if (currentFilter === 'multiple') filtered = filtered.filter(q => q.type === 'multiple');
+  if (currentFilter === 'truefalse') filtered = filtered.filter(q => q.type === 'truefalse');
+  if (currentFilter === 'done') filtered = filtered.filter(q => getStatus(q.id));
+  if (currentFilter === 'undone') filtered = filtered.filter(q => !getStatus(q.id));
+
+  const list = document.getElementById('question-list');
+  list.innerHTML = filtered.map((q,i) => {
+    const status = getStatus(q.id);
+    let cls = '';
+    let badge = '';
+    if (status === 'correct') { cls = 'done'; badge = '✓'; }
+    if (status === 'wrong') { cls = 'wrong'; badge = '✗'; }
+    const typeNames = {single:'单选',multiple:'多选',truefalse:'判断'};
+    const typeCls = q.type;
+    return `<div class="q-card ${cls}" onclick="startSingleQuiz('${q.id}')">
+      <span class="q-num">#${i+1}</span>
+      <span class="q-type ${typeCls}">${typeNames[q.type]}</span>
+      <div class="q-text">${q.question}</div>
+      ${badge ? `<div class="q-badge">${badge}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  // Update stats
+  const total = QUESTIONS.length;
+  const done = QUESTIONS.filter(q => getStatus(q.id)).length;
+  const correct = QUESTIONS.filter(q => getStatus(q.id) === 'correct').length;
+  const rate = done > 0 ? Math.round(correct / done * 100) : 0;
+  document.getElementById('total-count').textContent = total;
+  document.getElementById('done-count').textContent = done;
+  document.getElementById('rate-display').textContent = rate + '%';
+}
+
+// ===== SINGLE QUESTION QUIZ (from learn page) =====
+function startSingleQuiz(qid) {
+  showPage('quiz');
+  quizMode = 'single';
+  const clicked = QUESTIONS.find(q => q.id === qid);
+  const rest = shuffle(QUESTIONS.filter(q => q.id !== qid));
+  quizQuestions = clicked ? [clicked, ...rest] : shuffle(QUESTIONS.slice());
+  quizIndex = 0;
+  quizScore = 0;
+  renderQuizQuestion();
+  document.getElementById('quiz-start').style.display = 'none';
+  document.getElementById('quiz-active').style.display = 'block';
+  document.getElementById('quiz-complete').style.display = 'none';
+}
+
+// ===== QUIZ MODE =====
+function startQuiz(mode) {
+  quizMode = mode;
+  if (mode === 'all') {
+    // Shuffle
+    quizQuestions = shuffle(QUESTIONS.slice());
+  } else if (mode === 'wrong') {
+    quizQuestions = shuffle(QUESTIONS.filter(q => getStatus(q.id) === 'wrong'));
+    if (quizQuestions.length === 0) {
+      alert('没有错题，太棒了！');
+      return;
+    }
+  } else if (mode === 'undone') {
+    quizQuestions = shuffle(QUESTIONS.filter(q => !getStatus(q.id)));
+    if (quizQuestions.length === 0) {
+      alert('所有题目都已完成！');
+      return;
+    }
+  }
+  quizIndex = 0;
+  quizScore = 0;
+  document.getElementById('quiz-start').style.display = 'none';
+  document.getElementById('quiz-active').style.display = 'block';
+  document.getElementById('quiz-complete').style.display = 'none';
+  renderQuizQuestion();
+}
+
+function resetQuiz() {
+  document.getElementById('quiz-start').style.display = 'block';
+  document.getElementById('quiz-active').style.display = 'none';
+  document.getElementById('quiz-complete').style.display = 'none';
+  quizQuestions = [];
+  quizIndex = 0;
+  quizScore = 0;
+}
+
+function endQuiz() {
+  const total = quizQuestions.length;
+  if (total === 0 || quizIndex >= total) {
+    showCompletion();
+  } else {
+    if (confirm('确定要结束答题吗？已完成 ' + quizIndex + '/' + total + ' 题')) {
+      showCompletion();
+    }
+  }
+}
+
+function showCompletion() {
+  document.getElementById('quiz-start').style.display = 'none';
+  document.getElementById('quiz-active').style.display = 'none';
+  document.getElementById('quiz-complete').style.display = 'block';
+  const total = quizQuestions.length;
+  const rate = total > 0 ? Math.round(quizScore / total * 100) : 0;
+  document.getElementById('completion-score').textContent = rate + '%';
+  document.getElementById('completion-detail').textContent = `共 ${total} 题，答对 ${quizScore} 题，答错 ${total - quizScore - (total - quizIndex)} 题`;
+}
+
+function renderQuizQuestion() {
+  if (quizIndex >= quizQuestions.length) {
+    showCompletion();
+    return;
+  }
+  const q = quizQuestions[quizIndex];
+  quizSubmitted = false;
+  quizSelected = new Set();
+  document.getElementById('result-banner').className = 'result-banner';
+  document.getElementById('btn-action').textContent = '提交答案';
+  document.getElementById('btn-action').style.display = '';
+  document.getElementById('btn-action').disabled = false;
+  document.getElementById('btn-next').style.display = 'none';
+  document.getElementById('btn-prev').disabled = (quizIndex === 0);
+
+  const progress = Math.round((quizIndex) / quizQuestions.length * 100);
+  document.getElementById('progress-fill').style.width = progress + '%';
+  document.getElementById('progress-text').textContent = (quizIndex + 1) + '/' + quizQuestions.length;
+
+  const typeNames = {single:'单选题',multiple:'多选题',truefalse:'判断题'};
+  const typeLbl = document.getElementById('quiz-type-label');
+  typeLbl.textContent = typeNames[q.type];
+  typeLbl.className = 'quiz-type ' + q.type;
+
+  document.getElementById('quiz-question').textContent = q.question;
+
+  const optsDiv = document.getElementById('quiz-options');
+  const labels = ['A','B','C','D','E','F'];
+  // Shuffle options and build label mapping
+  const shuffled = shuffle(q.options.map((o, i) => ({ ...o, origLabel: labels[i] })));
+  quizLabelMap = {};
+  quizRevLabelMap = {};
+  optsDiv.innerHTML = shuffled.map((o, i) => {
+    const displayLabel = labels[i];
+    quizLabelMap[displayLabel] = o.origLabel;
+    quizRevLabelMap[o.origLabel] = displayLabel;
+    return `
+    <div class="quiz-option" data-label="${displayLabel}" onclick="selectOption('${displayLabel}')">
+      <span class="opt-label">${displayLabel}</span>
+      <span>${o.text}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('result-banner').style.display = 'none';
+}
+
+function selectOption(label) {
+  if (quizSubmitted) return;
+  const q = quizQuestions[quizIndex];
+
+  if (q.type === 'single' || q.type === 'truefalse') {
+    quizSelected = new Set([label]);
+    document.querySelectorAll('.quiz-option').forEach(el => {
+      el.classList.toggle('selected', el.dataset.label === label);
+    });
+  } else {
+    // Multiple choice - toggle
+    if (quizSelected.has(label)) {
+      quizSelected.delete(label);
+    } else {
+      quizSelected.add(label);
+    }
+    document.querySelectorAll('.quiz-option').forEach(el => {
+      el.classList.toggle('selected', quizSelected.has(el.dataset.label));
+    });
+  }
+
+  // Enable submit if something is selected
+  document.getElementById('btn-action').disabled = quizSelected.size === 0;
+}
+
+function submitAnswer() {
+  if (quizSelected.size === 0) return;
+
+  const q = quizQuestions[quizIndex];
+  quizSubmitted = true;
+
+  const userAnswer = Array.from(quizSelected).map(l => quizLabelMap[l]).sort().join(',');
+  const correctAnswer = q.answer.replace(/\s/g, '');
+  const correctDisplay = correctAnswer.split(',').map(l => quizRevLabelMap[l]).sort().join(',');
+
+  const isCorrect = userAnswer === correctAnswer;
+
+  if (isCorrect) {
+    quizScore++;
+    setStatus(q.id, 'correct');
+    document.getElementById('result-banner').className = 'result-banner correct';
+    document.getElementById('result-text').textContent = '✓ 回答正确！';
+  } else {
+    setStatus(q.id, 'wrong');
+    document.getElementById('result-banner').className = 'result-banner wrong';
+    document.getElementById('result-text').textContent = '✗ 回答错误！正确答案：' + correctDisplay;
+  }
+
+  let explainText = '';
+  if (q.source) explainText += '来源：' + q.source;
+  if (q.explanation) explainText += (explainText ? '\n' : '') + q.explanation;
+  document.getElementById('result-explain').textContent = explainText;
+  document.getElementById('result-banner').style.display = 'block';
+
+  // Highlight options
+  const correctLabels = correctDisplay.split(',');
+  document.querySelectorAll('.quiz-option').forEach(el => {
+    if (correctLabels.includes(el.dataset.label)) {
+      el.classList.add('correct');
+    } else if (quizSelected.has(el.dataset.label) && !correctLabels.includes(el.dataset.label)) {
+      el.classList.add('wrong');
+    }
+  });
+
+  document.getElementById('btn-action').style.display = 'none';
+  document.getElementById('btn-next').style.display = '';
+}
+
+function nextQuestion() {
+  quizIndex++;
+  if (quizIndex >= quizQuestions.length) {
+    showCompletion();
+  } else {
+    renderQuizQuestion();
+    document.getElementById('quiz-active').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
+
+function prevQuestion() {
+  if (quizIndex > 0) {
+    quizIndex--;
+    renderQuizQuestion();
+  }
+}
+
+// ===== REVIEW PAGE =====
+function renderReview() {
+  const correct = QUESTIONS.filter(q => getStatus(q.id) === 'correct').length;
+  const wrong = QUESTIONS.filter(q => getStatus(q.id) === 'wrong').length;
+  const undone = QUESTIONS.filter(q => !getStatus(q.id)).length;
+  document.getElementById('review-correct').textContent = correct;
+  document.getElementById('review-wrong').textContent = wrong;
+  document.getElementById('review-undone').textContent = undone;
+
+  const list = document.getElementById('review-list');
+  // Show wrong ones first, then correct, then undone
+  const order = [...QUESTIONS].sort((a,b) => {
+    const sa = getStatus(a.id);
+    const sb = getStatus(b.id);
+    if (sa === 'wrong' && sb !== 'wrong') return -1;
+    if (sa !== 'wrong' && sb === 'wrong') return 1;
+    if (sa === 'correct' && sb !== 'correct') return -1;
+    if (sa !== 'correct' && sb === 'correct') return 1;
+    return 0;
+  });
+
+  list.innerHTML = order.map((q,i) => {
+    const status = getStatus(q.id);
+    let icon = '⬜';
+    let cls = '';
+    if (status === 'correct') { icon = '✅'; cls = 'done'; }
+    if (status === 'wrong') { icon = '❌'; cls = 'wrong'; }
+    return `<div class="review-item ${cls}" onclick="startSingleQuiz('${q.id}')">
+      <span class="r-status">${icon}</span>
+      <span style="color:var(--text3);font-size:12px;">#${i+1}</span>
+      <span style="font-size:14px;"> ${q.question.substring(0,50)}...</span>
+    </div>`;
+  }).join('');
+}
+
+function resetAllProgress() {
+  if (confirm('确定要清除所有答题记录吗？此操作不可撤销。')) {
+    progress = {};
+    saveProgress();
+    renderLearn();
+    renderReview();
+  }
+}
+
+// ===== INIT =====
+renderLearn();
+</script>
+</body>
+</html>
